@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conkord Nexus - Upload de Documentos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #4c6ef5 0%, #3b5bdb 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(76, 110, 245, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(59, 91, 219, 0.3) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 650px;
+            width: 100%;
+            padding: 50px 40px;
+            position: relative;
+            z-index: 1;
+            animation: fadeIn 0.6s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .nav-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #4c6ef5 0%, #3b5bdb 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+            box-shadow: 0 4px 15px rgba(76, 110, 245, 0.3);
+        }
+        
+        .nav-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 110, 245, 0.4);
+        }
+        
+        .menu-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+        
+        .menu-button {
+            background: linear-gradient(135deg, #4c6ef5 0%, #3b5bdb 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(76, 110, 245, 0.3);
+        }
+        
+        .menu-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 110, 245, 0.4);
+        }
+        
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 50px;
+            right: 0;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            min-width: 200px;
+            overflow: hidden;
+            z-index: 1000;
+            animation: slideDown 0.3s ease-out;
+        }
+        
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .dropdown-menu.show {
+            display: block;
+        }
+        
+        .dropdown-item {
+            display: block;
+            padding: 14px 20px;
+            color: #2c3e50;
+            text-decoration: none;
+            transition: all 0.2s;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            font-size: 14px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+        
+        .dropdown-item:hover {
+            background: linear-gradient(135deg, #e3f2fd 0%, #e8eaf6 100%);
+            color: #4c6ef5;
+        }
+        
+        .dropdown-item:active {
+            background: #4c6ef5;
+            color: white;
+        }
+        
+        h1 {
+            background: linear-gradient(135deg, #4c6ef5 0%, #3b5bdb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            font-size: 32px;
+            font-weight: 700;
+        }
+        
+        .subtitle {
+            color: #5a6c7d;
+            margin-bottom: 35px;
+            font-size: 15px;
+            font-weight: 500;
+        }
+        
+        .upload-area {
+            border: 3px dashed #4c6ef5;
+            border-radius: 16px;
+            padding: 50px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 25px;
+            background: #f8f9fa;
+        }
+        
+        .upload-area:hover {
+            background: linear-gradient(135deg, #e3f2fd 0%, #e8eaf6 100%);
+            border-color: #3b5bdb;
+            transform: translateY(-2px);
+        }
+        
+        .upload-area.dragover {
+            background: linear-gradient(135deg, #e3f2fd 0%, #e8eaf6 100%);
+            border-color: #3b5bdb;
+            transform: scale(1.02);
+        }
+        
+        .upload-icon {
+            font-size: 70px;
+            color: #4c6ef5;
+            margin-bottom: 20px;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #4c6ef5 0%, #3b5bdb 100%);
+            color: white;
+            border: none;
+            padding: 16px 44px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(76, 110, 245, 0.3);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 110, 245, 0.4);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .file-info {
+            background: linear-gradient(135deg, #e3f2fd 0%, #e8eaf6 100%);
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            display: none;
+            border-left: 4px solid #4c6ef5;
+        }
+        
+        .file-info.show {
+            display: block;
+        }
+        
+        .message {
+            padding: 16px;
+            border-radius: 12px;
+            margin-top: 25px;
+            display: none;
+            font-weight: 500;
+        }
+        
+        .message.show {
+            display: block;
+            animation: slideIn 0.4s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+        
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #e8ecef;
+            border-top: 4px solid #4c6ef5;
+            border-radius: 50%;
+            width: 50px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .documents-list {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #eee;
+        }
+        
+        .documents-list h2 {
+            color: #667eea;
+            font-size: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .document-item {
+            background: #f8f9ff;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .document-item::before {
+            content: "📄";
+            margin-right: 10px;
+            font-size: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="menu-container">
+            <button class="menu-button" onclick="toggleMenu()">☰ Menu</button>
+            <div class="dropdown-menu" id="dropdownMenu">
+                <a href="http://localhost:8080/dashboard.html" class="dropdown-item">🏠 Dashboard</a>
+                <a href="http://localhost:8080/chat.html" class="dropdown-item">💬 Chat</a>
+                <button class="dropdown-item" onclick="logout()">🚪 Logout</button>
+            </div>
+        </div>
+        
+        <h1>Conkord Nexus</h1>
+        <p class="subtitle">📚 Upload de Documentos para Base de Conhecimento</p>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <h3>Arraste um PDF para aqui</h3>
+            <p style="color: #999; margin-top: 10px;">ou clique para selecionar</p>
+            <input type="file" id="fileInput" accept=".pdf">
+        </div>
+        
+        <div class="file-info" id="fileInfo">
+            <strong>Arquivo selecionado:</strong>
+            <p id="fileName"></p>
+            <p id="fileSize" style="color: #666; font-size: 14px;"></p>
+        </div>
+        
+        <button id="uploadBtn" disabled>Fazer Upload</button>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>A processar documento...</p>
+        </div>
+        
+        <div class="message" id="message"></div>
+        
+        <div class="documents-list">
+            <h2>Documentos Carregados</h2>
+            <button onclick="loadDocuments()" style="width: auto; padding: 10px 20px; font-size: 14px; margin-bottom: 15px;">
+                🔄 Atualizar Lista
+            </button>
+            <div id="documentsList"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        let selectedFile = null;
+        
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const loading = document.getElementById('loading');
+        const message = document.getElementById('message');
+        
+        // Click to select
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        // File selection
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleFile(file);
+        });
+        
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type === 'application/pdf') {
+                handleFile(file);
+            } else {
+                showMessage('Apenas arquivos PDF são aceitos', 'error');
+            }
+        });
+        
+        function handleFile(file) {
+            selectedFile = file;
+            fileName.textContent = file.name;
+            fileSize.textContent = `Tamanho: ${(file.size / 1024 / 1024).toFixed(2)} MB`;
+            fileInfo.classList.add('show');
+            uploadBtn.disabled = false;
+        }
+        
+        uploadBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+            
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            
+            uploadBtn.disabled = true;
+            loading.classList.add('show');
+            message.classList.remove('show');
+            
+            try {
+                const response = await fetch(`${API_BASE}/upload-pdf`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showMessage(
+                        `✅ ${data.filename} carregado com sucesso!<br>` +
+                        `📄 ${data.pages} páginas | 📦 ${data.chunks} chunks`,
+                        'success'
+                    );
+                    
+                    // Reset
+                    selectedFile = null;
+                    fileInfo.classList.remove('show');
+                    fileInput.value = '';
+                    
+                    // Reload documents list
+                    setTimeout(loadDocuments, 1000);
+                } else {
+                    showMessage(`❌ Erro: ${data.detail}`, 'error');
+                    uploadBtn.disabled = false;
+                }
+            } catch (error) {
+                showMessage(`❌ Erro de conexão: ${error.message}`, 'error');
+                uploadBtn.disabled = false;
+            } finally {
+                loading.classList.remove('show');
+            }
+        });
+        
+        function showMessage(text, type) {
+            message.innerHTML = text;
+            message.className = `message show ${type}`;
+        }
+        
+        async function loadDocuments() {
+            const docsList = document.getElementById('documentsList');
+            docsList.innerHTML = '<p style="color: #999;">A carregar...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/documents`);
+                const data = await response.json();
+                
+                if (data.documents.length === 0) {
+                    docsList.innerHTML = '<p style="color: #999;">Nenhum documento carregado ainda.</p>';
+                } else {
+                    docsList.innerHTML = data.documents
+                        .map(doc => `<div class="document-item">${doc}</div>`)
+                        .join('');
+                }
+            } catch (error) {
+                docsList.innerHTML = '<p style="color: #dc3545;">Erro ao carregar lista</p>';
+            }
+        }
+        
+        // Load documents on page load
+        loadDocuments();
+        
+        function logout() {
+            if (confirm('Tem certeza que deseja sair?')) {
+                localStorage.clear();
+                window.location.href = 'http://localhost:8080/login.html';
+            }
+        }
+        
+        function toggleMenu() {
+            const menu = document.getElementById('dropdownMenu');
+            menu.classList.toggle('show');
+        }
+        
+        // Fechar menu ao clicar fora
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('dropdownMenu');
+            const menuButton = document.querySelector('.menu-button');
+            
+            if (menu && menuButton && !menu.contains(event.target) && !menuButton.contains(event.target)) {
+                menu.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>

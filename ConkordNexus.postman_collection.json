@@ -1,0 +1,167 @@
+{
+  "info": {
+    "name": "Conkord Nexus API",
+    "description": "Coleção de endpoints para o Conkord Nexus (Backend + Middleware)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/auth/login",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["auth", "login"]
+            },
+            "description": "Endpoint de login que retorna um token JWT"
+          },
+          "response": []
+        },
+        {
+          "name": "Validate Token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Token JWT obtido no login"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/auth/validate",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["auth", "validate"]
+            },
+            "description": "Valida se o token JWT ainda é válido"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Assistant",
+      "item": [
+        {
+          "name": "Chat Query",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Token JWT (obrigatório)"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chatId\": null,\n  \"message\": \"Qual é o horário de funcionamento?\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/assistant/query",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["assistant", "query"]
+            },
+            "description": "Envia uma pergunta ao assistente com RAG"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Middleware",
+      "item": [
+        {
+          "name": "Upload Document",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Arquivo PDF a ser carregado"
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:8000/upload-pdf",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["upload-pdf"]
+            },
+            "description": "Upload de PDF para o Qdrant vectorstore"
+          },
+          "response": []
+        },
+        {
+          "name": "List Documents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/documents",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["documents"]
+            },
+            "description": "Lista todos os documentos armazenados no Qdrant"
+          },
+          "response": []
+        },
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["health"]
+            },
+            "description": "Verifica se o middleware está funcionando"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

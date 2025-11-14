@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  conkordnexus:
+    image: alpine:latest
+    container_name: conkordnexus
+    command: sleep infinity
+    ports:
+      - "5432:5432"   # PostgreSQL
+      - "6333:6333"   # Qdrant REST API
+      - "6334:6334"   # Qdrant gRPC API
+    networks:
+      - conkord-network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: conkord-postgres
+    network_mode: "container:conkordnexus"
+    environment:
+      POSTGRES_DB: conkord_nexus
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: user
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      - conkordnexus
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: conkord-qdrant
+    network_mode: "container:conkordnexus"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:6333/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      - conkordnexus
+
+volumes:
+  postgres_data:
+    driver: local
+  qdrant_data:
+    driver: local
+
+networks:
+  conkord-network:
+    driver: bridge
