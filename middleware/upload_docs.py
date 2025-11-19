@@ -13,6 +13,14 @@ from langchain_openai import OpenAIEmbeddings
 from langchain_qdrant import QdrantVectorStore
 from qdrant_client import QdrantClient
 
+# Garantir encoding UTF-8
+if sys.platform.startswith('win'):
+    import codecs
+    if sys.stdout.encoding != 'utf-8':
+        sys.stdout = codecs.getwriter('utf-8')(sys.stdout.buffer, 'strict')
+    if sys.stderr.encoding != 'utf-8':
+        sys.stderr = codecs.getwriter('utf-8')(sys.stderr.buffer, 'strict')
+
 # Carregar .env
 load_dotenv()
 
@@ -26,10 +34,23 @@ def upload_pdf(pdf_path: str):
     """Carrega um único PDF no Qdrant."""
     print(f"\n📄 A processar: {Path(pdf_path).name}")
     
-    # 1. Carregar PDF
-    loader = PyPDFLoader(pdf_path)
+    # 1. Carregar PDF com encoding UTF-8
+    loader = PyPDFLoader(pdf_path, extract_images=False)
     docs = loader.load()
     print(f"   ✓ {len(docs)} páginas carregadas")
+    
+    # Garantir encoding UTF-8 correto no conteúdo
+    for doc in docs:
+        if doc.page_content:
+            # Tentar corrigir problemas de encoding
+            try:
+                # Se tiver bytes, decodificar como UTF-8
+                if isinstance(doc.page_content, bytes):
+                    doc.page_content = doc.page_content.decode('utf-8', errors='ignore')
+                # Normalizar texto para UTF-8
+                doc.page_content = doc.page_content.encode('utf-8', errors='ignore').decode('utf-8')
+            except:
+                pass
     
     # 2. Divisão em chunks
     splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
@@ -114,7 +135,7 @@ def main():
     resposta = input("Carregar todos os PDFs? (s/n): ").lower().strip()
     
     if resposta != 's':
-        print("❌ Cancelado pelo usuário.")
+        print("❌ Cancelado pelo user.")
         sys.exit(0)
     
     print("\n🚀 Iniciando upload...\n")

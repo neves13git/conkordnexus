@@ -48,11 +48,20 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Endpoints públicos
                 .requestMatchers(
+                    "/",
+                    "/index.html",
                     "/auth/**",
                     "/health",
                     "/login.html",
+                    "/register.html",
                     "/dashboard.html",
                     "/chat.html",
+                    "/upload.html",
+                    "/usage.html",
+                    "/admin-dashboard.html",
+                    "/js/**",           // Permitir acesso aos arquivos JavaScript
+                    "/css/**",          // Permitir acesso aos arquivos CSS
+                    "/images/**",       // Permitir acesso às imagens
                     "/error"
                 ).permitAll()
                 // Todos os outros endpoints requerem autenticação
@@ -69,7 +78,8 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(List.of("*")); // Em produção, especificar origens
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
-        configuration.setAllowCredentials(false);
+        configuration.setAllowCredentials(true); // IMPORTANTE: Permitir cookies
+        configuration.setExposedHeaders(List.of("Set-Cookie")); // Expor header Set-Cookie
         
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

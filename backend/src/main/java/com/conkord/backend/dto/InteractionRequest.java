@@ -7,7 +7,7 @@ public record InteractionRequest(
         @NotBlank
         @Size(max = 4096)
         String message,
-        Long chatId
+        Long conversationId
 ) {
 }
 

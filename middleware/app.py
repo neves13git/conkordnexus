@@ -1,7 +1,9 @@
 import os
 import logging
+import requests
 from pathlib import Path
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from typing import List
+from fastapi import FastAPI, HTTPException, UploadFile, File, Header
 from fastapi.responses import JSONResponse, HTMLResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -24,19 +26,25 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Backend URL para validação de permissões
+BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8080")
+
 
 class MiddlewareRequest(BaseModel):
-    chat_id: int | None = Field(
-        default=None,
-        description="Identificador do chat (gerado pelo backend na primeira interação)",
-    )
     message: str = Field(..., min_length=1, max_length=4096, description="Pergunta do utilizador")
+    history: List[dict[str, str]] = Field(
+        default_factory=list,
+        description="Histórico de mensagens anteriores da conversa"
+    )
 
 
 class MiddlewareResponse(BaseModel):
-    chat_id: int
     ai_message: str
     reasoning: str
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+    model: str = "unknown"
 
 
 app = FastAPI(
@@ -121,7 +129,7 @@ async def generate_response(payload: MiddlewareRequest) -> MiddlewareResponse:
     """
     Endpoint que processa queries através do LangGraph e OpenAI.
 
-    Recebe a mensagem do utilizador, processa através do workflow LangGraph,
+    Recebe a mensagem do utilizador e histórico, processa através do workflow LangGraph,
     e retorna resposta gerada pela LLM com reasoning.
     """
     if not payload.message.strip():
@@ -133,35 +141,60 @@ async def generate_response(payload: MiddlewareRequest) -> MiddlewareResponse:
             detail="Serviço de IA não disponível. Verifique a configuração da OPENAI_API_KEY."
         )
 
-    chat_id = payload.chat_id or 0
-
     try:
-        logger.info(f"Processando query - chatId: {chat_id}, message length: {len(payload.message)}")
+        logger.info(f"📥 [INÍCIO] Processando query")
+        logger.info(f"   → Mensagem: '{payload.message[:100]}...' (length: {len(payload.message)})")
+        logger.info(f"   → Histórico: {len(payload.history)} mensagens")
 
-        # Executar workflow LangGraph
+        # Executar workflow LangGraph com histórico
         initial_state = {
             "messages": [],
             "user_query": payload.message,
             "reasoning": "",
-            "retrieved_context": ""
+            "retrieved_context": "",
+            "history": payload.history,  # Passar histórico para o agent
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "model_name": _openai_model
         }
 
+        logger.info(f"🔄 Executando workflow LangGraph...")
         result = _workflow.invoke(initial_state)
+        
+        # Log do contexto recuperado
+        retrieved_ctx = result.get("retrieved_context", "")
+        if retrieved_ctx:
+            logger.info(f"✓ Contexto recuperado: {len(retrieved_ctx)} caracteres")
+        else:
+            logger.warning(f"⚠️ Nenhum contexto recuperado do Qdrant")
 
         # Extrair resposta e reasoning
         ai_message = result["messages"][-1].content if result.get("messages") else "Erro ao processar resposta"
         reasoning = result.get("reasoning", "Reasoning não disponível")
 
-        logger.info(f"Query processada com sucesso - chatId: {chat_id}")
+        # Extrair tokens diretamente do result
+        prompt_tokens = result.get("prompt_tokens", 0)
+        completion_tokens = result.get("completion_tokens", 0)
+        total_tokens = result.get("total_tokens", 0)
+        model_name = result.get("model_name", _openai_model)
+
+        logger.info(f"✅ [SUCESSO] Query processada")
+        logger.info(f"   → Resposta: {len(ai_message)} caracteres")
+        logger.info(f"   → Tokens: {total_tokens} (prompt: {prompt_tokens}, completion: {completion_tokens})")
+        logger.info(f"   → Reasoning: {reasoning}")
 
         return MiddlewareResponse(
-            chat_id=chat_id,
             ai_message=ai_message,
-            reasoning=reasoning
+            reasoning=reasoning,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=total_tokens,
+            model=model_name
         )
 
     except Exception as e:
-        logger.error(f"Erro ao processar query - chatId: {chat_id}: {e}", exc_info=True)
+        logger.error(f"❌ [ERRO] Ao processar query: {e}", exc_info=True)
         raise HTTPException(
             status_code=500,
             detail=f"Erro ao processar query: {str(e)}"
@@ -181,7 +214,10 @@ async def chat_interface():
 
 @app.get("/upload", response_class=HTMLResponse, summary="Interface de Upload")
 async def upload_interface():
-    """Serve a interface web de upload de documentos."""
+    """
+    Serve a interface web de upload de documentos.
+    A validação ADMIN é feita no JavaScript da página.
+    """
     upload_html = Path(__file__).parent / "upload.html"
     if upload_html.exists():
         return HTMLResponse(content=upload_html.read_text(encoding='utf-8'))
@@ -190,26 +226,66 @@ async def upload_interface():
 
 
 @app.post("/upload-pdf", summary="Upload PDF para Qdrant")
-async def upload_pdf(file: UploadFile = File(...)):
+async def upload_pdf(
+    file: UploadFile = File(...),
+    authorization: str = Header(None)
+):
     """
     Upload de um PDF que será processado e adicionado ao Qdrant.
+    REQUER: Role ADMIN
     
     - Aceita apenas arquivos PDF
     - Divide em chunks
     - Cria embeddings
     - Adiciona à coleção existente
     """
+    # Verificar autenticação e role ADMIN
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Token de autenticação não fornecido. Acesso negado."
+        )
+    
+    token = authorization.replace("Bearer ", "")
+    
+    # Validar com backend se user é ADMIN
+    try:
+        import requests
+        backend_url = os.getenv("BACKEND_URL", "http://localhost:8080")
+        response = requests.get(
+            f"{backend_url}/admin/check",
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=5
+        )
+        
+        if response.status_code != 200:
+            raise HTTPException(
+                status_code=403,
+                detail="Acesso negado. Apenas administradores podem fazer upload de documentos."
+            )
+        
+        admin_data = response.json()
+        logger.info(f"Upload autorizado para admin: {admin_data.get('username')}")
+        
+    except requests.exceptions.RequestException as e:
+        logger.error(f"Erro ao validar permissões com backend: {e}")
+        raise HTTPException(
+            status_code=503,
+            detail="Erro ao validar permissões. Tente novamente."
+        )
+    
     # Verificar tipo de arquivo
     if not file.filename.endswith('.pdf'):
         raise HTTPException(status_code=400, detail="Apenas arquivos PDF são aceites")
     
-    if _vectorstore is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Vectorstore não disponível. Verifique configuração do Qdrant."
-        )
-    
     try:
+        # Conectar ao Qdrant
+        qdrant_client = QdrantClient(host=_qdrant_host, port=_qdrant_port)
+        
+        # Verificar se a coleção existe
+        collections = [col.name for col in qdrant_client.get_collections().collections]
+        collection_exists = _qdrant_collection in collections
+        
         # Salvar arquivo temporariamente
         temp_dir = Path(__file__).parent / "temp"
         temp_dir.mkdir(exist_ok=True)
@@ -222,10 +298,22 @@ async def upload_pdf(file: UploadFile = File(...)):
         with open(temp_path, "wb") as f:
             f.write(content)
         
-        # Processar PDF
-        loader = PyPDFLoader(str(temp_path))
+        # Processar PDF com encoding UTF-8
+        loader = PyPDFLoader(str(temp_path), extract_images=False)
         docs = loader.load()
         logger.info(f"PDF carregado: {len(docs)} páginas")
+        
+        # Garantir encoding UTF-8 correto no conteúdo
+        for doc in docs:
+            if doc.page_content:
+                try:
+                    # Se tiver bytes, decodificar como UTF-8
+                    if isinstance(doc.page_content, bytes):
+                        doc.page_content = doc.page_content.decode('utf-8', errors='ignore')
+                    # Normalizar texto para UTF-8
+                    doc.page_content = doc.page_content.encode('utf-8', errors='ignore').decode('utf-8')
+                except:
+                    pass
         
         # Dividir em chunks
         splitter = RecursiveCharacterTextSplitter(
@@ -240,8 +328,43 @@ async def upload_pdf(file: UploadFile = File(...)):
         
         logger.info(f"Criados {len(chunks)} chunks")
         
-        # Adicionar ao Qdrant
-        _vectorstore.add_documents(chunks)
+        # Criar embeddings
+        embeddings = OpenAIEmbeddings(
+            openai_api_key=_openai_api_key,
+            model="text-embedding-3-small"
+        )
+        
+        # Adicionar ao Qdrant (criar coleção se não existir)
+        if not collection_exists:
+            logger.info(f"Criando nova coleção '{_qdrant_collection}'...")
+            vectorstore = QdrantVectorStore.from_documents(
+                chunks,
+                embeddings,
+                url=f"http://{_qdrant_host}:{_qdrant_port}",
+                collection_name=_qdrant_collection,
+            )
+            
+            # Atualizar variável global
+            global _vectorstore
+            _vectorstore = vectorstore
+            
+            # Recriar workflow com o novo vectorstore
+            global _workflow
+            _workflow = create_agent_workflow(_llm, _vectorstore)
+            
+            logger.info(f"✓ Coleção '{_qdrant_collection}' criada e workflow atualizado")
+        else:
+            # Adicionar à coleção existente
+            if _vectorstore is None:
+                # Reinicializar vectorstore se necessário
+                _vectorstore = QdrantVectorStore(
+                    client=qdrant_client,
+                    collection_name=_qdrant_collection,
+                    embedding=embeddings
+                )
+                _workflow = create_agent_workflow(_llm, _vectorstore)
+                
+            _vectorstore.add_documents(chunks)
         
         # Limpar arquivo temporário
         temp_path.unlink()
@@ -260,10 +383,13 @@ async def upload_pdf(file: UploadFile = File(...)):
         )
     
     except Exception as e:
-        logger.error(f"Erro ao processar PDF {file.filename}: {e}", exc_info=True)
+        logger.error(f"Erro ao processar PDF {file.filename if file else 'unknown'}: {e}", exc_info=True)
         # Limpar arquivo temporário em caso de erro
-        if temp_path.exists():
-            temp_path.unlink()
+        try:
+            if 'temp_path' in locals() and temp_path.exists():
+                temp_path.unlink()
+        except:
+            pass
         raise HTTPException(
             status_code=500,
             detail=f"Erro ao processar PDF: {str(e)}"
@@ -273,16 +399,21 @@ async def upload_pdf(file: UploadFile = File(...)):
 @app.get("/documents", summary="Listar documentos no Qdrant")
 async def list_documents():
     """Lista todos os documentos únicos armazenados no Qdrant."""
-    if _vectorstore is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Vectorstore não disponível."
-        )
-    
     try:
         client = QdrantClient(host=_qdrant_host, port=_qdrant_port)
         
-        # Prcocrurar alguns pontos para extrair metadados
+        # Verificar se a coleção existe
+        collections = [col.name for col in client.get_collections().collections]
+        
+        if _qdrant_collection not in collections:
+            # Coleção não existe ainda
+            return {
+                "collection": _qdrant_collection,
+                "total_documents": 0,
+                "documents": []
+            }
+        
+        # Procurar alguns pontos para extrair metadados
         result = client.scroll(
             collection_name=_qdrant_collection,
             limit=100,

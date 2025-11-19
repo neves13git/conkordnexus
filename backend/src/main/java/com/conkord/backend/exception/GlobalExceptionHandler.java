@@ -59,6 +59,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
 
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ErrorResponse> handleRateLimitExceeded(RateLimitExceededException ex) {
+        logger.warn("Rate limit exceeded: {} - tokens: {}, cost: €{}", 
+                ex.getMessage(), ex.getTokensConsumed(), ex.getCostEur());
+        ErrorResponse error = ErrorResponse.of(
+                ex.getMessage() + " Por favor, aguarde até ao próximo período ou contacte o suporte para aumentar o limite.",
+                "RATE_LIMIT_EXCEEDED");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(error);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Exception ex) {
         logger.error("Unexpected error: {}", ex.getMessage(), ex);

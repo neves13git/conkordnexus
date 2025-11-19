@@ -31,8 +31,16 @@ public class JwtUtil {
     }
 
     /**
-     * Extrai o username do token JWT.
+     * Extrai o UUID do token JWT (armazenado no subject).
      */
+    public String extractUuid(String token) {
+        return extractClaim(token, Claims::getSubject);
+    }
+    
+    /**
+     * @deprecated Use extractUuid() - mantido para compatibilidade
+     */
+    @Deprecated
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
@@ -71,11 +79,20 @@ public class JwtUtil {
     }
 
     /**
-     * Gera um token JWT para o usuário.
+     * Gera um token JWT para o user usando UUID.
      */
-    public String generateToken(String username) {
+    public String generateToken(String uuid) {
         Map<String, Object> claims = new HashMap<>();
-        return createToken(claims, username);
+        return createToken(claims, uuid);
+    }
+    
+    /**
+     * Gera um token JWT para o user (UUID + username nos claims).
+     */
+    public String generateToken(String uuid, String username) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("username", username);
+        return createToken(claims, uuid);
     }
 
     /**
@@ -95,10 +112,10 @@ public class JwtUtil {
     }
 
     /**
-     * Valida o token JWT verificando username e expiração.
+     * Valida o token JWT verificando UUID e expiração.
      */
-    public Boolean validateToken(String token, String username) {
-        final String tokenUsername = extractUsername(token);
-        return (tokenUsername.equals(username) && !isTokenExpired(token));
+    public Boolean validateToken(String token, String uuid) {
+        final String tokenUuid = extractUuid(token);
+        return (tokenUuid.equals(uuid) && !isTokenExpired(token));
     }
 }

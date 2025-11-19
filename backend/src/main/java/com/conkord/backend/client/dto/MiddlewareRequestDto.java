@@ -1,11 +1,11 @@
 package com.conkord.backend.client.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.List;
+import java.util.Map;
 
 public record MiddlewareRequestDto(
-        @JsonProperty("chat_id")
-        Long chatId,
-        String message
+        String message,
+        List<Map<String, String>> history
 ) {
 }
 

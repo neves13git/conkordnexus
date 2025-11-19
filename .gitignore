@@ -1,31 +1,8 @@
-# Environment variables
+# Secrets e configurações sensíveis
 .env
 *.env
-.env.local
-.env.*.local
-
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-venv/
-env/
-ENV/
-*.egg-info/
-dist/
-build/
-temp/
-*.log
-
-# Java/Maven
-target/
-.mvn/wrapper/maven-wrapper.jar
-*.class
-*.jar
-*.war
-*.ear
+middleware/.env
+backend/.env
 
 # IDE
 .idea/
@@ -33,16 +10,27 @@ target/
 *.iml
 *.ipr
 *.iws
-.project
-.classpath
-.settings/
-*.swp
-*.swo
+
+# Build
+target/
+build/
+*.class
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+ENV/
+
+# Temporary files
+temp/
+*.tmp
+*.log
 
 # OS
 .DS_Store
 Thumbs.db
-desktop.ini
-
-# Qdrant data
-qdrant_storage/

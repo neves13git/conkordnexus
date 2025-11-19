@@ -1,31 +1,43 @@
 package com.conkord.backend.security;
 
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
-
 import java.util.Collection;
-import java.util.Collections;
+import java.util.List;
+
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 
 /**
  * Implementação customizada de UserDetails para autenticação.
  */
 public class CustomUserDetails implements UserDetails {
 
-    private String username;
-    private String password;
-    private boolean enabled;
+    private final String uuid;
+    private final String username;
+    private final String password;
+    private final String role;
+    private final boolean enabled;
 
-    public CustomUserDetails(String username, String password, boolean enabled) {
+    public CustomUserDetails(String uuid, String username, String password, String role, boolean enabled) {
+        this.uuid = uuid;
         this.username = username;
         this.password = password;
+        this.role = role;
         this.enabled = enabled;
+    }
+    
+    public String getUuid() {
+        return uuid;
+    }
+    
+    public String getRole() {
+        return role;
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        // Por simplicidade, retornando lista vazia
-        // Em produção, adicionar roles/permissions
-        return Collections.emptyList();
+        // Retornar role como authority com prefixo ROLE_
+        return List.of(new SimpleGrantedAuthority("ROLE_" + role));
     }
 
     @Override

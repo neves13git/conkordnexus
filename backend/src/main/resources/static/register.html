@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conkord Nexus - Criar Conta</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #4c6ef5 0%, #3b5bdb 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(76, 110, 245, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(59, 91, 219, 0.3) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        
+        .register-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 450px;
+            width: 100%;
+            padding: 50px 40px;
+            animation: fadeIn 0.6s ease-out;
+            position: relative;
+            z-index: 1;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .logo {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .logo h1 {
+            color: #4c6ef5;
+            font-size: 36px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .logo p {
+            color: #5a6c7d;
+            font-size: 15px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        .form-group label {
+            display: block;
+            color: #2c3e50;
+            font-weight: 600;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #e0e6ed;
+            border-radius: 12px;
+            font-size: 15px;
+            transition: all 0.3s;
+            background: #f8f9fa;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #4c6ef5;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(76, 110, 245, 0.1);
+        }
+        
+        .form-group small {
+            display: block;
+            color: #999;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+        
+        .register-button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #4c6ef5 0%, #3b5bdb 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(76, 110, 245, 0.3);
+        }
+        
+        .register-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(76, 110, 245, 0.4);
+        }
+        
+        .register-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 14px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: none;
+            border-left: 4px solid #c33;
+        }
+        
+        .error-message.show {
+            display: block;
+            animation: shake 0.5s;
+        }
+        
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 14px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: none;
+            border-left: 4px solid #28a745;
+        }
+        
+        .success-message.show {
+            display: block;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            color: #4c6ef5;
+            margin-top: 15px;
+            font-weight: 500;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .links {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 14px;
+            color: #5a6c7d;
+        }
+        
+        .links a {
+            color: #4c6ef5;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        
+        .links a:hover {
+            text-decoration: underline;
+        }
+        
+        .password-requirements {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+        }
+        
+        .password-requirements ul {
+            margin: 8px 0 0 20px;
+            padding: 0;
+        }
+        
+        .password-requirements li {
+            margin: 4px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="register-container">
+        <div class="logo">
+            <h1>🤖 Conkord Nexus</h1>
+            <p>Criar Nova Conta</p>
+        </div>
+        
+        <div class="error-message" id="errorMessage"></div>
+        <div class="success-message" id="successMessage"></div>
+        
+        <form id="registerForm">
+            <div class="form-group">
+                <label for="username">Username *</label>
+                <input 
+                    type="text" 
+                    id="username" 
+                    name="username" 
+                    required 
+                    autocomplete="username"
+                    placeholder="Escolha um username"
+                    minlength="3"
+                >
+                <small>Mínimo 3 caracteres</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="email">Email *</label>
+                <input 
+                    type="email" 
+                    id="email" 
+                    name="email" 
+                    required 
+                    autocomplete="email"
+                    placeholder="seu@email.com"
+                >
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password *</label>
+                <input 
+                    type="password" 
+                    id="password" 
+                    name="password" 
+                    required 
+                    autocomplete="new-password"
+                    placeholder="Digite sua password"
+                    minlength="6"
+                >
+                <small>Mínimo 6 caracteres</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="confirmPassword">Confirmar Password *</label>
+                <input 
+                    type="password" 
+                    id="confirmPassword" 
+                    name="confirmPassword" 
+                    required 
+                    autocomplete="new-password"
+                    placeholder="Confirme sua password"
+                >
+            </div>
+            
+            <button type="submit" class="register-button" id="registerButton">
+                Criar Conta
+            </button>
+            
+            <div class="loading" id="loading">
+                Criando conta...
+            </div>
+        </form>
+        
+        <div class="links">
+            <p>Já tem uma conta? <a href="/login.html">Fazer Login</a></p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080';
+        
+        const registerForm = document.getElementById('registerForm');
+        const registerButton = document.getElementById('registerButton');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('errorMessage');
+        const successMessage = document.getElementById('successMessage');
+        
+        // Verificar se já está autenticado
+        window.onload = () => {
+            const token = localStorage.getItem('jwt_token');
+            if (token) {
+                window.location.href = '/dashboard.html';
+            }
+        };
+        
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            
+            // Validações client-side
+            if (username.length < 3) {
+                showError('Username deve ter pelo menos 3 caracteres');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showError('Password deve ter pelo menos 6 caracteres');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showError('As passwords não coincidem');
+                return;
+            }
+            
+            // Desabilitar botão e mostrar loading
+            registerButton.disabled = true;
+            loading.classList.add('show');
+            errorMessage.classList.remove('show');
+            successMessage.classList.remove('show');
+            
+            try {
+                const response = await fetch(`${API_BASE}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        email: email,
+                        password: password
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    showSuccess('✅ Conta criada com sucesso! Redirecionando para login...');
+                    
+                    // Redirecionar após 2 segundos
+                    setTimeout(() => {
+                        window.location.href = '/login.html';
+                    }, 2000);
+                } else {
+                    // Tratamento específico por código de erro
+                    if (response.status === 400) {
+                        // Bad Request - username/email duplicado
+                        const errorText = await response.text();
+                        if (errorText.includes('Username')) {
+                            showError('❌ Este username já está em uso');
+                        } else if (errorText.includes('Email')) {
+                            showError('❌ Este email já está em uso');
+                        } else {
+                            showError('❌ ' + errorText);
+                        }
+                    } else if (response.status === 500) {
+                        showError('⚠️ Erro no servidor. Tente novamente mais tarde.');
+                    } else {
+                        try {
+                            const errorText = await response.text();
+                            showError(errorText || 'Erro ao criar conta');
+                        } catch {
+                            showError('Erro ao criar conta');
+                        }
+                    }
+                }
+            } catch (error) {
+                // Erro de rede ou conexão
+                showError('🔌 Erro ao conectar com o servidor. Verifique se o backend está rodando na porta 8080.');
+                console.error('Erro de conexão:', error);
+            } finally {
+                registerButton.disabled = false;
+                loading.classList.remove('show');
+            }
+        });
+        
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+            successMessage.classList.remove('show');
+            
+            setTimeout(() => {
+                errorMessage.classList.remove('show');
+            }, 5000);
+        }
+        
+        function showSuccess(message) {
+            successMessage.textContent = message;
+            successMessage.classList.add('show');
+            errorMessage.classList.remove('show');
+        }
+    </script>
+</body>
+</html>

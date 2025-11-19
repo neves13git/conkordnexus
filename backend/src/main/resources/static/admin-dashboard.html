@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - ConkordNexus</title>
+    <script src="/js/auth-utils.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 32px;
+        }
+
+        .header .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header .user-info a {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .header .user-info a:hover {
+            background: #5568d3;
+        }
+
+        .header .user-info button {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .header .user-info button:hover {
+            background: #ee2f3d;
+        }
+
+        .filter-section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .filter-section label {
+            font-weight: 600;
+            margin-right: 10px;
+            color: #333;
+        }
+
+        .filter-section select {
+            padding: 8px 15px;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .metric-card .label {
+            font-size: 14px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .metric-card .value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .metric-card .subtext {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .metric-card.cost .value {
+            color: #ff6b81;
+        }
+
+        .metric-card.users .value {
+            color: #26de81;
+        }
+
+        .metric-card.requests .value {
+            color: #fd79a8;
+        }
+
+        .section-title {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .section-title h2 {
+            color: #667eea;
+            font-size: 24px;
+        }
+
+        .users-table {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table thead {
+            background: #667eea;
+            color: white;
+        }
+
+        table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        table td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            color: #333;
+        }
+
+        table tbody tr:hover {
+            background: #f8f9ff;
+        }
+
+        table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge.low {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge.medium {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge.high {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: white;
+            font-size: 18px;
+        }
+
+        .error {
+            background: #ff4757;
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .detail-button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s;
+        }
+
+        .detail-button:hover {
+            background: #5568d3;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            overflow: auto;
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            color: #667eea;
+            font-size: 24px;
+        }
+
+        .close {
+            font-size: 32px;
+            font-weight: bold;
+            color: #999;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .close:hover {
+            color: #333;
+        }
+
+        .modal-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .modal-stat {
+            padding: 15px;
+            background: #f8f9ff;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .modal-stat .label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .modal-stat .value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s;
+        }
+
+        /* Calendar Styles */
+        .calendar-section {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .calendar-header h3 {
+            color: #667eea;
+            font-size: 20px;
+        }
+
+        .calendar-nav {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .calendar-nav button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .calendar-nav button:hover {
+            background: #5568d3;
+        }
+
+        .calendar-nav span {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            min-width: 150px;
+            text-align: center;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .calendar-day-header {
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            padding: 10px;
+            text-transform: uppercase;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 1px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            font-size: 2.85em;
+        }
+
+        .calendar-day:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .calendar-day.empty {
+            background: #f5f5f5;
+            cursor: default;
+            border-color: transparent;
+        }
+
+        .calendar-day.empty:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .calendar-day.today {
+            border-color: #667eea;
+            border-width: 3px;
+        }
+
+        .calendar-day-number {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .calendar-day-cost {
+            font-size: 11px;
+            color: #667eea;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .calendar-day-tokens {
+            font-size: 9px;
+            color: #999;
+        }
+
+        .calendar-day.low {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+        }
+
+        .calendar-day.medium {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+        }
+
+        .calendar-day.high {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+        }
+
+        .calendar-day.very-high {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+        }
+
+        .calendar-day.very-high .calendar-day-number,
+        .calendar-day.very-high .calendar-day-cost,
+        .calendar-day.very-high .calendar-day-tokens {
+            color: white;
+        }
+
+        .calendar-legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 2px solid #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🛠️ Admin Dashboard</h1>
+            <div class="user-info">
+                <span id="adminUsername">Admin</span>
+                <a href="/chat.html">💬 Chat</a>
+                <a href="/dashboard.html">🏠 Dashboard</a>
+                <button onclick="logout()">Logout</button>
+            </div>
+        </div>
+
+        <!-- Filter Section -->
+        <div class="filter-section">
+            <label for="periodFilter">Período:</label>
+            <select id="periodFilter" onchange="loadMetrics()">
+                <option value="0">Hoje</option>
+                <option value="7">Últimos 7 dias</option>
+                <option value="30" selected>Últimos 30 dias</option>
+                <option value="90">Últimos 90 dias</option>
+            </select>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" class="loading">Carregando métricas...</div>
+
+        <!-- Error -->
+        <div id="error" class="error" style="display: none;"></div>
+
+        <!-- System Overview -->
+        <div id="metricsSection" style="display: none;">
+            <div class="section-title">
+                <h2>📊 Visão Geral do Sistema</h2>
+            </div>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="label">Total de Tokens</div>
+                    <div class="value" id="totalTokens">0</div>
+                    <div class="subtext" id="periodInfo">Últimos 30 dias</div>
+                </div>
+                <div class="metric-card cost">
+                    <div class="label">Custo Total</div>
+                    <div class="value" id="totalCost">€0.00</div>
+                    <div class="subtext" id="periodInfo2">Últimos 30 dias</div>
+                </div>
+                <div class="metric-card users">
+                    <div class="label">Users Ativos</div>
+                    <div class="value" id="uniqueUsers">0</div>
+                    <div class="subtext">Utilizadores únicos</div>
+                </div>
+                <div class="metric-card requests">
+                    <div class="label">Total de Requests</div>
+                    <div class="value" id="totalRequests">0</div>
+                    <div class="subtext">Operações realizadas</div>
+                </div>
+            </div>
+
+            <!-- Daily Usage Calendar -->
+            <div class="section-title">
+                <h2>📅 Calendário de Consumo Diário</h2>
+            </div>
+            <div class="calendar-section">
+                <div class="calendar-header">
+                    <h3>Gastos por Dia</h3>
+                    <div class="calendar-nav">
+                        <button onclick="previousMonth()">← Anterior</button>
+                        <span id="calendarMonth">Mês Atual</span>
+                        <button onclick="nextMonth()">Seguinte →</button>
+                    </div>
+                </div>
+                <div class="calendar-grid" id="calendarGrid">
+                    <!-- Preenchido dinamicamente -->
+                </div>
+                <div class="calendar-legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: linear-gradient(135deg, #d4edda, #c3e6cb);"></div>
+                        <span>Baixo (&lt; €1)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: linear-gradient(135deg, #fff3cd, #ffeaa7);"></div>
+                        <span>Médio (€1-€5)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: linear-gradient(135deg, #f8d7da, #f5c6cb);"></div>
+                        <span>Alto (€5-€10)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: linear-gradient(135deg, #e74c3c, #c0392b);"></div>
+                        <span>Muito Alto (&gt; €10)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Users Table -->
+            <div class="section-title">
+                <h2>👥 Consumo por Utilizador</h2>
+            </div>
+            <div class="users-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Total Tokens</th>
+                            <th>Custo (EUR)</th>
+                            <th>Requests</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                        <!-- Preenchido dinamicamente -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalhes do Utilizador -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📋 Detalhes do Utilizador</h2>
+                <span class="close" onclick="closeUserModal()">&times;</span>
+            </div>
+            <div class="modal-stats">
+                <div class="modal-stat">
+                    <div class="label">Tokens Mensais</div>
+                    <div class="value" id="modalMonthlyTokens">0</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill" id="modalMonthlyTokensBar" style="width: 0%"></div>
+                    </div>
+                    <div class="subtext" id="modalMonthlyTokensPercent">0%</div>
+                </div>
+                <div class="modal-stat">
+                    <div class="label">Custo Mensal</div>
+                    <div class="value" id="modalMonthlyCost">€0.00</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill" id="modalMonthlyCostBar" style="width: 0%"></div>
+                    </div>
+                    <div class="subtext" id="modalMonthlyCostPercent">0%</div>
+                </div>
+                <div class="modal-stat">
+                    <div class="label">Tokens Diários</div>
+                    <div class="value" id="modalDailyTokens">0</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill" id="modalDailyTokensBar" style="width: 0%"></div>
+                    </div>
+                    <div class="subtext" id="modalDailyTokensPercent">0%</div>
+                </div>
+                <div class="modal-stat">
+                    <div class="label">Custo Diário</div>
+                    <div class="value" id="modalDailyCost">€0.00</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalhes do Dia -->
+    <div id="dayModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="dayModalTitle">📅 Detalhes do Dia</h2>
+                <span class="close" onclick="closeDayModal()">&times;</span>
+            </div>
+            <div class="modal-stats">
+                <div class="modal-stat">
+                    <div class="label">Total de Tokens</div>
+                    <div class="value" id="dayModalTokens">0</div>
+                    <div class="subtext">Tokens processados</div>
+                </div>
+                <div class="modal-stat">
+                    <div class="label">Custo Total</div>
+                    <div class="value" id="dayModalCost">€0.00</div>
+                    <div class="subtext">Gasto em euros</div>
+                </div>
+                <div class="modal-stat">
+                    <div class="label">Total de Requests</div>
+                    <div class="value" id="dayModalRequests">0</div>
+                    <div class="subtext">Operações realizadas</div>
+                </div>
+                <div class="modal-stat">
+                    <div class="label">Média por Request</div>
+                    <div class="value" id="dayModalAvgTokens">0</div>
+                    <div class="subtext">tokens/request</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';  // Mesmo domínio
+        let currentCalendarDate = new Date();
+        let dailyUsageData = [];
+
+        // Carregar dados ao iniciar
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            loadMetrics();
+            loadCalendarData();
+        });
+
+        // Verificar autenticação
+        async function checkAuth() {
+            if (!AuthUtils.requireAuth()) {
+                return;
+            }
+
+            // Verificar se é admin
+            try {
+                const response = await AuthUtils.fetch('/admin/check', {
+                    method: 'GET'
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Acesso negado');
+                }
+                
+                const data = await response.json();
+                document.getElementById('adminUsername').textContent = data.username || 'Admin';
+            } catch (error) {
+                console.error('Erro ao verificar autenticação:', error);
+                showError('Acesso negado. Apenas administradores podem aceder a esta página.');
+                setTimeout(() => {
+                    window.location.href = '/login.html';
+                }, 2000);
+            }
+        }
+
+        // Carregar métricas
+        async function loadMetrics() {
+            const days = document.getElementById('periodFilter').value;
+
+            showLoading();
+
+            try {
+                // Carregar overview
+                const overviewResponse = await AuthUtils.fetch(`/admin/metrics/overview?days=${days}`, {
+                    method: 'GET'
+                });
+
+                if (!overviewResponse.ok) throw new Error('Erro ao carregar overview');
+                const overview = await overviewResponse.json();
+
+                // Carregar utilizadores
+                const usersResponse = await AuthUtils.fetch(`/admin/metrics/users?days=${days}`, {
+                    method: 'GET'
+                });
+
+                if (!usersResponse.ok) throw new Error('Erro ao carregar utilizadores');
+                const users = await usersResponse.json();
+
+                // Atualizar UI
+                updateOverview(overview);
+                updateUsersTable(users);
+
+                hideLoading();
+                showMetrics();
+
+            } catch (error) {
+                console.error('Erro ao carregar métricas:', error);
+                hideLoading();
+                showError('Erro ao carregar métricas: ' + error.message);
+            }
+        }
+
+        // Atualizar overview
+        function updateOverview(data) {
+            document.getElementById('totalTokens').textContent = formatNumber(data.totalTokens);
+            document.getElementById('totalCost').textContent = '€' + data.totalCostEur.toFixed(2);
+            document.getElementById('uniqueUsers').textContent = data.uniqueUsers;
+            document.getElementById('totalRequests').textContent = formatNumber(data.totalRequests);
+            
+            const periodText = `Últimos ${data.periodDays} dias`;
+            document.getElementById('periodInfo').textContent = periodText;
+            document.getElementById('periodInfo2').textContent = periodText;
+        }
+
+        // Atualizar tabela de utilizadores
+        function updateUsersTable(users) {
+            const tbody = document.getElementById('usersTableBody');
+            tbody.innerHTML = '';
+
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #999;">Nenhum dado disponível</td></tr>';
+                return;
+            }
+
+            users.forEach(user => {
+                const row = document.createElement('tr');
+                
+                const status = getUsageStatus(user.totalCostEur);
+                
+                row.innerHTML = `
+                    <td>${truncateUuid(user.userId)}</td>
+                    <td>${formatNumber(user.totalTokens)}</td>
+                    <td>€${user.totalCostEur.toFixed(4)}</td>
+                    <td>${user.totalRequests}</td>
+                    <td><span class="badge ${status.class}">${status.text}</span></td>
+                    <td><button class="detail-button" onclick="showUserDetails('${user.userId}')">Ver Detalhes</button></td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Mostrar detalhes do utilizador
+        async function showUserDetails(userId) {
+            try {
+                const response = await AuthUtils.fetch(`/admin/metrics/user/${userId}`, {
+                    method: 'GET'
+                });
+
+                if (!response.ok) throw new Error('Erro ao carregar detalhes');
+                const data = await response.json();
+
+                // Preencher modal
+                document.getElementById('modalMonthlyTokens').textContent = formatNumber(data.monthlyTokens);
+                document.getElementById('modalMonthlyTokensBar').style.width = data.monthlyTokenPercentage + '%';
+                document.getElementById('modalMonthlyTokensPercent').textContent = data.monthlyTokenPercentage.toFixed(1) + '% do limite';
+
+                document.getElementById('modalMonthlyCost').textContent = '€' + data.monthlyCostEur.toFixed(4);
+                document.getElementById('modalMonthlyCostBar').style.width = data.monthlyCostPercentage + '%';
+                document.getElementById('modalMonthlyCostPercent').textContent = data.monthlyCostPercentage.toFixed(1) + '% do limite';
+
+                document.getElementById('modalDailyTokens').textContent = formatNumber(data.dailyTokens);
+                document.getElementById('modalDailyTokensBar').style.width = data.dailyTokenPercentage + '%';
+                document.getElementById('modalDailyTokensPercent').textContent = data.dailyTokenPercentage.toFixed(1) + '% do limite';
+
+                document.getElementById('modalDailyCost').textContent = '€' + data.dailyCostEur.toFixed(4);
+
+                // Mostrar modal
+                document.getElementById('userModal').style.display = 'block';
+
+            } catch (error) {
+                console.error('Erro ao carregar detalhes:', error);
+                alert('Erro ao carregar detalhes do utilizador');
+            }
+        }
+
+        // Fechar modal do utilizador
+        function closeUserModal() {
+            document.getElementById('userModal').style.display = 'none';
+        }
+
+        // Fechar modal do dia
+        function closeDayModal() {
+            document.getElementById('dayModal').style.display = 'none';
+        }
+
+        // Fechar modal ao clicar fora
+        window.onclick = function(event) {
+            const userModal = document.getElementById('userModal');
+            const dayModal = document.getElementById('dayModal');
+            
+            if (event.target === userModal) {
+                userModal.style.display = 'none';
+            }
+            if (event.target === dayModal) {
+                dayModal.style.display = 'none';
+            }
+        }
+
+        // Helpers
+        function getUsageStatus(cost) {
+            if (cost < 1.0) return { class: 'low', text: 'Baixo' };
+            if (cost < 5.0) return { class: 'medium', text: 'Médio' };
+            return { class: 'high', text: 'Alto' };
+        }
+
+        function truncateUuid(uuid) {
+            return uuid.substring(0, 8) + '...';
+        }
+
+        function formatNumber(num) {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function showMetrics() {
+            document.getElementById('metricsSection').style.display = 'block';
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        // Calendar functions
+        async function loadCalendarData() {
+            try {
+                const response = await AuthUtils.fetch(`/admin/metrics/daily?days=90`, {
+                    method: 'GET'
+                });
+
+                if (response.ok) {
+                    dailyUsageData = await response.json();
+                    renderCalendar();
+                } else {
+                    console.error('Erro ao carregar dados do calendário');
+                }
+            } catch (error) {
+                console.error('Erro ao carregar dados do calendário:', error);
+            }
+        }
+
+        function renderCalendar() {
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth();
+            
+            // Atualizar título
+            const monthNames = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+                               'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+            document.getElementById('calendarMonth').textContent = `${monthNames[month]} ${year}`;
+            
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const daysInMonth = lastDay.getDate();
+            const startingDayOfWeek = firstDay.getDay();
+            
+            const calendarGrid = document.getElementById('calendarGrid');
+            calendarGrid.innerHTML = '';
+            
+            // Headers dos dias da semana
+            const dayHeaders = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+            dayHeaders.forEach(day => {
+                const header = document.createElement('div');
+                header.className = 'calendar-day-header';
+                header.textContent = day;
+                calendarGrid.appendChild(header);
+            });
+            
+            // Dias vazios antes do primeiro dia do mês
+            for (let i = 0; i < startingDayOfWeek; i++) {
+                const emptyDay = document.createElement('div');
+                emptyDay.className = 'calendar-day empty';
+                calendarGrid.appendChild(emptyDay);
+            }
+            
+            // Dias do mês
+            const today = new Date();
+            for (let day = 1; day <= daysInMonth; day++) {
+                const currentDate = new Date(year, month, day);
+                const dateStr = currentDate.toISOString().split('T')[0];
+                
+                const dayData = dailyUsageData.find(d => d.date === dateStr) || { costEur: 0, tokens: 0, requests: 0 };
+                
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day';
+                
+                // Classe baseada no custo
+                if (dayData.costEur > 10) {
+                    dayElement.classList.add('very-high');
+                } else if (dayData.costEur > 5) {
+                    dayElement.classList.add('high');
+                } else if (dayData.costEur > 1) {
+                    dayElement.classList.add('medium');
+                } else if (dayData.costEur > 0) {
+                    dayElement.classList.add('low');
+                }
+                
+                // Marcar dia atual
+                if (currentDate.toDateString() === today.toDateString()) {
+                    dayElement.classList.add('today');
+                }
+                
+                dayElement.innerHTML = `
+                    <div class="calendar-day-number">${day}</div>
+                    <div class="calendar-day-cost">€${dayData.costEur.toFixed(2)}</div>
+                    <div class="calendar-day-tokens">${formatNumber(dayData.tokens)} tokens</div>
+                `;
+                
+                dayElement.onclick = () => showDayDetails(dateStr, dayData);
+                calendarGrid.appendChild(dayElement);
+            }
+        }
+
+        function previousMonth() {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+            renderCalendar();
+        }
+
+        function nextMonth() {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+            renderCalendar();
+        }
+
+        function showDayDetails(date, data) {
+            const dateObj = new Date(date);
+            const formattedDate = dateObj.toLocaleDateString('pt-PT', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            // Atualizar título do modal
+            document.getElementById('dayModalTitle').textContent = `📅 ${formattedDate}`;
+            
+            // Preencher dados
+            document.getElementById('dayModalTokens').textContent = formatNumber(data.tokens);
+            document.getElementById('dayModalCost').textContent = '€' + data.costEur.toFixed(2);
+            document.getElementById('dayModalRequests').textContent = formatNumber(data.requests);
+            
+            // Calcular média de tokens por request
+            const avgTokens = data.requests > 0 ? Math.round(data.tokens / data.requests) : 0;
+            document.getElementById('dayModalAvgTokens').textContent = formatNumber(avgTokens);
+            
+            // Mostrar modal
+            document.getElementById('dayModal').style.display = 'block';
+        }
+
+        async function logout() {
+            await AuthUtils.logout();
+            window.location.href = '/login.html';
+        }
+    </script>
+</body>
+</html>

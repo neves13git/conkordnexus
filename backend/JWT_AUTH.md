@@ -18,16 +18,16 @@ JWT_SECRET=conkord-nexus-secret-key-change-in-production-min-256-bits
 JWT_EXPIRATION=3600000
 ```
 
-### Usuários Padrão
+### Utilizadores Padrão
 
-Para testes, existem dois usuários em memória:
+Para testes, existem dois users em memória:
 
 | Username | Password  |
 |----------|-----------|
 | admin    | admin123  |
 | user     | user123   |
 
-⚠️ **IMPORTANTE**: Em produção, substitua por uma tabela de usuários no PostgreSQL.
+⚠️ **IMPORTANTE**: Em produção, substitua por uma tabela de users no PostgreSQL.
 
 ## Endpoints de Autenticação
 
@@ -98,7 +98,7 @@ curl -X POST http://localhost:8080/assistant/query \
   -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
   -H "Content-Type: application/json" \
   -d '{
-    "chatId": null,
+    "conversationId": null,
     "message": "Qual é o horário de funcionamento?"
   }'
 ```
@@ -131,7 +131,7 @@ const response = await fetch('http://localhost:8080/assistant/query', {
     'Authorization': `Bearer ${token}`
   },
   body: JSON.stringify({
-    chatId: null,
+    conversationId: null,
     message: 'Minha pergunta'
   })
 });
@@ -166,9 +166,9 @@ Todos os outros endpoints requerem autenticação JWT:
    - Configurar TLS/SSL no servidor
    - Tokens nunca devem ser transmitidos em HTTP
 
-3. **Implementar Tabela de Usuários**:
-   - Substituir usuários em memória por tabela PostgreSQL
-   - Implementar hash de senhas com BCrypt
+3. **Implementar Tabela de Users**:
+  - Substituir users em memória por tabela PostgreSQL
+    - Implementar hash de senhas com BCrypt
 
 4. **Configurar CORS**:
    - Especificar origens permitidas
@@ -197,7 +197,7 @@ Todos os outros endpoints requerem autenticação JWT:
 ### Erro: "Credenciais inválidas"
 
 - Verifique username e password
-- Certifique-se de usar os usuários padrão: admin/admin123 ou user/user123
+- Certifique-se de usar os users padrão: admin/admin123 ou user/user123
 
 ### Erro: "403 Forbidden"
 
@@ -206,7 +206,7 @@ Todos os outros endpoints requerem autenticação JWT:
 
 ## Próximos Passos
 
-1. **Criar Tabela de Usuários**:
+1. **Criar Tabela de users**:
    ```sql
    CREATE TABLE users (
        id SERIAL PRIMARY KEY,

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Conkord Nexus - Login</title>
+    <script src="/js/auth-utils.js"></script>
     <style>
         * {
             margin: 0;
@@ -245,8 +246,9 @@
         </form>
         
         <div class="links">
-            <p>Após login, escolha:</p>
-            <p>📄 Upload de Documentos | 💬 Chat Assistant</p>
+            <p>Não tem uma conta? <a href="/register.html" style="color: #4c6ef5; text-decoration: none; font-weight: 600;">Criar Conta</a></p>
+            <p style="margin-top: 15px; font-size: 13px;">Após login, escolha:</p>
+            <p style="font-size: 13px;">📄 Upload de Documentos | 💬 Chat Assistant</p>
         </div>
     </div>
 
@@ -258,12 +260,11 @@
         const loading = document.getElementById('loading');
         const errorMessage = document.getElementById('errorMessage');
         
-        // Verificar se já está autenticado
+        // Verificar se já está autenticado (apenas verificar, não redirecionar automaticamente)
         window.onload = () => {
-            const token = localStorage.getItem('jwt_token');
-            if (token) {
-                // Validar token
-                validateToken(token);
+            // Se já tem token válido, pode redirecionar manualmente se quiser
+            if (AuthUtils.isAuthenticated()) {
+                console.log('Já autenticado. Clique para ir ao dashboard ou faça novo login.');
             }
         };
         
@@ -279,59 +280,16 @@
             errorMessage.classList.remove('show');
             
             try {
-                const response = await fetch(`${API_BASE}/auth/login`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        username: username,
-                        password: password
-                    })
-                });
-                
-                const data = await response.json();
-                
-                if (response.ok) {
-                    // Guardar token e informações do usuário
-                    localStorage.setItem('jwt_token', data.token);
-                    localStorage.setItem('username', data.username);
-                    localStorage.setItem('token_expiry', Date.now() + (data.expiresIn * 1000));
-                    
-                    // Redirecionar para página de escolha
-                    window.location.href = '/dashboard.html';
-                } else {
-                    showError(data.message || 'Credenciais inválidas');
-                }
+                await AuthUtils.login(username, password);
+                // Redirecionar para dashboard
+                window.location.href = '/dashboard.html';
             } catch (error) {
-                showError('Erro ao conectar com o servidor. Verifique se o backend está rodando.');
-                console.error('Erro:', error);
+                showError(error.message || 'Erro ao fazer login');
             } finally {
                 loginButton.disabled = false;
                 loading.classList.remove('show');
             }
         });
-        
-        async function validateToken(token) {
-            try {
-                const response = await fetch(`${API_BASE}/auth/validate`, {
-                    method: 'GET',
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                });
-                
-                if (response.ok) {
-                    // Token válido, redirecionar
-                    window.location.href = '/dashboard.html';
-                } else {
-                    // Token inválido, limpar storage
-                    localStorage.clear();
-                }
-            } catch (error) {
-                console.error('Erro ao validar token:', error);
-            }
-        }
         
         function showError(message) {
             errorMessage.textContent = message;

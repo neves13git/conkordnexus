@@ -94,7 +94,7 @@ Backend estará disponível em: http://localhost:8080
 **POST** `/assistant/query`
 ```json
 {
-  "chatId": null,  // null para nova conversa
+  "conversationId": null,  // null para nova conversa
   "message": "Como configurar o produto X?"
 }
 ```
@@ -102,9 +102,9 @@ Backend estará disponível em: http://localhost:8080
 **Response:**
 ```json
 {
-  "chatId": 1,
-  "userInput": "Como configurar o produto X?",
-  "aiOutput": "Para configurar o produto X, siga os seguintes passos...",
+  "conversationId": 1,
+  "userMessage": "Como configurar o produto X?",
+  "aiMessage": "Para configurar o produto X, siga os seguintes passos...",
   "createdAt": "2025-11-12T10:30:00Z"
 }
 ```
@@ -114,8 +114,11 @@ Backend estará disponível em: http://localhost:8080
 **POST** `/respond`
 ```json
 {
-  "chat_id": 1,
-  "message": "Como configurar o produto X?"
+  "message": "Como configurar o produto X?",
+  "history": [
+    {"role": "user", "content": "Olá"},
+    {"role": "assistant", "content": "Olá! Como posso ajudar?"}
+  ]
 }
 ```
 

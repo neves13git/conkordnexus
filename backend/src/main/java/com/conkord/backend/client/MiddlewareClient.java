@@ -1,5 +1,9 @@
 package com.conkord.backend.client;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,16 +36,42 @@ public class MiddlewareClient {
     /**
      * Chama o middleware Python para obter resposta da IA.
      *
-     * @param chatId ID do chat (pode ser null para nova conversa)
      * @param message Mensagem do utilizador
      * @return Resposta da IA gerada pelo middleware
      * @throws MiddlewareException se a chamada falhar
      */
-    public String fetchAiResponse(Long chatId, String message) {
-        String url = baseUrl + "/respond";
-        logger.debug("Calling middleware - URL: {}, chatId: {}, message length: {}", url, chatId, message.length());
+    public String fetchAiResponse(String message) {
+        MiddlewareResponseDto response = fetchAiResponseWithHistoryComplete(message, new ArrayList<>());
+        return response.aiMessage();
+    }
 
-        MiddlewareRequestDto request = new MiddlewareRequestDto(chatId, message);
+    /**
+     * Chama o middleware Python para obter resposta da IA com histórico de conversação.
+     *
+     * @param message Mensagem do utilizador
+     * @param history Histórico de mensagens anteriores
+     * @return Resposta da IA gerada pelo middleware
+     * @throws MiddlewareException se a chamada falhar
+     */
+    public String fetchAiResponseWithHistory(String message, List<Map<String, String>> history) {
+        MiddlewareResponseDto response = fetchAiResponseWithHistoryComplete(message, history);
+        return response.aiMessage();
+    }
+
+    /**
+     * Chama o middleware Python para obter resposta completa da IA incluindo métricas de tokens.
+     *
+     * @param message Mensagem do utilizador
+     * @param history Histórico de mensagens anteriores
+     * @return MiddlewareResponseDto completo com tokens
+     * @throws MiddlewareException se a chamada falhar
+     */
+    public MiddlewareResponseDto fetchAiResponseWithHistoryComplete(String message, List<Map<String, String>> history) {
+        String url = baseUrl + "/respond";
+        logger.debug("Calling middleware - URL: {}, message length: {}, history size: {}", 
+                url, message.length(), history.size());
+
+        MiddlewareRequestDto request = new MiddlewareRequestDto(message, history);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -54,9 +84,10 @@ public class MiddlewareClient {
 
             MiddlewareResponseDto body = response.getBody();
             if (response.getStatusCode().is2xxSuccessful() && body != null) {
-                logger.debug("Middleware response received - chatId: {}, response length: {}",
-                        body.chatId(), body.aiMessage().length());
-                return body.aiMessage();
+                logger.debug("Middleware response received - response length: {}, tokens: {}",
+                        body.aiMessage().length(), body.totalTokens());
+                
+                return body;
             } else {
                 var status = response.getStatusCode();
                 logger.error("Middleware returned invalid response - Status: {}, Body: {}", status, body);
